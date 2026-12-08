@@ -1,0 +1,56 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Строительная организация · Вариант 19</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f7;color:#18324a;font:16px/1.6 system-ui,sans-serif}
+main,header div{max-width:1060px;margin:auto;padding:28px}header{background:#16334b;color:white;border-bottom:6px solid #23b6a3}
+h1{font-size:clamp(28px,5vw,47px);line-height:1.12;max-width:850px;margin:20px 0}
+small{letter-spacing:2px;color:#90eee4}nav{display:flex;flex-wrap:wrap;gap:20px}a,b{color:#046d67}
+section{margin:24px 0;padding:24px;background:white;border-radius:12px;overflow:auto}h2{margin:0 0 16px;line-height:1.3}
+table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:10px;border-bottom:1px solid #dae4eb;vertical-align:top}th{background:#e8f3f5}
+code{font-size:14px;background:#eef3f8;padding:2px 4px}aside{background:#fff3dc;border-left:4px solid #dc8e28;padding:14px}
+.flow{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:18px 0}.flow strong{padding:12px;background:#e1f4ef;border-radius:7px}
+details{border-top:1px solid #dde7ed;padding:12px}summary{cursor:pointer;font-weight:600}li{margin-bottom:8px}
+@media print{body{background:white}header{color:black}nav{display:none}tr,.flow{break-inside:avoid}section,main{padding:6px}}
+</style>
+<header><div><small>ПРОГРАММИРОВАНИЕ　 /　 ВАРИАНТ 19</small><h1>Информационная система строительной организации</h1>
+Захаров Александр Владимирович　·　АВТ-514　·　C# / .NET 10</div></header>
+<main><nav><a href="#review">Оценка проекта</a><a href="#spec">Требования</a><a href="#layers">Слои</a><a href="#stock">Выдача</a><a href="#test">Защита</a></nav>
+<section id="review"><h2>01　Что изменилось в проекте</h2>
+<p>Исходная схема охватывает все восемь пунктов варианта 19. Сохранены четыре слоя, WinForms, EF Core и SQLite. Главный пробел проявляется при выдаче одного материала от нескольких поставщиков.</p>
+<aside>Заявка на 400 кирпичей указывает объект и материал. На складе одна партия из 300 кирпичей и другая из 900. Одного общего остатка недостаточно, чтобы восстановить, у какого поставщика сколько осталось.</aside>
+<ul><li><b>Учёт партий.</b> В исходной схеме StockItem хранит изменяемое число. Теперь Lot хранит приход, Issue связывает заявку с партией. Остаток вычисляется из документов. Его нельзя случайно исправить отдельно от поставки.</li>
+<li><b>Единицы измерения.</b> У материала и вида работы единица задаётся один раз. В документах она берётся из справочника. Для новой единицы не требуется менять перечисление и пересобирать программу.</li>
+<li><b>Смета.</b> Заказанное количество само по себе не подтверждает выдачу. В отчёте раздельно видны заявки без отменённых, фактическое исполнение, остаток потребности и превышение.</li>
+<li><b>Масштаб проекта.</b> Фотографии отсутствуют в задании. Для локального приложения исключены файловое хранилище фото, отдельный контейнер зависимостей и доменные события. Конструкторы вызываются в Program.cs. Вместо отдельного репозитория на каждую таблицу используется общий типизированный интерфейс.</li></ul></section>
+<section id="spec"><h2>02　Вариант 19 · страницы 24–25</h2>
+<table><tr><th>Пункт</th><th>Данные и связи</th><th>Где проверить</th></tr>
+<tr><td>1. Объект</td><td>Site → Estimate → Material. Название, адрес, количество и единица по каждой строке.</td><td>Объекты и сметы</td></tr>
+<tr><td>2. Запасы</td><td>Lot → Delivery → Supplier. Группировка по материалу и поставщику, включая нулевые остатки.</td><td>Склад</td></tr>
+<tr><td>3. Поставщик</td><td>Supplier. Название, адрес, ФИО и телефон руководителя, банк, счёт, ИНН. Номера хранятся строками, сохраняющими ведущие нули.</td><td>Поставщики</td></tr>
+<tr><td>4. Поставка</td><td>Delivery → Lot. Дата, поставщик, материалы, цена за единицу и количество.</td><td>Поставки</td></tr>
+<tr><td>5. Заявка</td><td>Request → RequestLine. Объект, дата, перечень материалов с единицами и количеством.</td><td>Заявки и выдачи</td></tr>
+<tr><td>6. Строитель</td><td>Builder ↔ Qualification ↔ Specialty. ФИО, пол, дата рождения, адрес, стаж в полных годах и несколько специальностей.</td><td>Строители</td></tr>
+<tr><td>7. Бригада</td><td>Brigade → Member → Builder. Название и ссылка на бригадира. При сохранении проверяется его членство.</td><td>Бригады</td></tr>
+<tr><td>8. Работы</td><td>WorkReport → WorkLine → WorkType. Дата, объект, бригада и объём каждого вида работ.</td><td>Журнал работ</td></tr></table></section>
+<section id="layers"><h2>03　Зависимости и SOLID</h2>
+<div class="flow"><strong>Desktop</strong>→<strong>Application</strong>→<strong>Domain</strong></div>
+<div class="flow"><strong>Infrastructure</strong>→<strong>Application</strong>→<strong>Domain</strong></div>
+<p>Стрелка показывает зависимость исходного кода. Desktop также подключает Infrastructure в точке сборки. Внутренние проекты не используют EF Core и WinForms.</p>
+<details open><summary>Представление · MVP</summary>Главное окно реализует IMainView. Presenter формирует команды и таблицы. Для модальных окон используется общий Editor. Здесь MVP упрощён, поскольку код форм обращается к Editor напрямую. Для чтения используются неизменяемые записи и отдельные проекции Balance и Coverage.</details>
+<details open><summary>Приложение · разделение ответственности</summary>CatalogService отвечает за справочники и сметы, PeopleService за сотрудников, бригады и работы, Warehouse за движение материалов. Reports получает только IReadModel. Это примеры SRP и ISP.</details>
+<details open><summary>Домен · стратегия и подстановка</summary>Request.Change проверяет допустимость перехода. Warehouse принимает IStockAllocator через конструктор. Реализация обязана полностью распределить заявку без превышения доступных остатков либо сообщить о нехватке. Замена FIFO с сохранением контракта иллюстрирует OCP и LSP.</details>
+<details open><summary>Хранение · Repository и Unit of Work</summary>Порты IStore и IRepository определены в Application. SqliteStore реализует их с помощью ConstructionContext. Так реализована инверсия зависимостей. Один вызов Write охватывает чтение, проверку и сохранение в транзакции. Внешние ключи и уникальные индексы дополняют проверки приложения.</details></section>
+<section id="stock"><h2>04　Как проходит выдача</h2>
+<div class="flow"><strong>Новая</strong>→<strong>Утверждена</strong>→<strong>Выдана</strong></div>
+<p>Новую и утверждённую заявку можно отменить. Утверждение не резервирует запасы. Отмена и выдача завершают обработку.</p>
+<ol><li>Presenter передаёт идентификатор выбранной заявки в Warehouse.Transition.</li><li>Внутри транзакции Request.Change проверяет статус. Reports.Stock вычитает из каждой партии сумму прежних списаний.</li>
+<li>FifoAllocator сначала использует самую раннюю поставку. Для одинаковых дат порядок определяет идентификатор партии. При нехватке любой позиции весь план отбрасывается.</li>
+<li>Система записывает строки Issue и новый статус одной транзакцией. Повторный вызов для выданной заявки отклоняется.</li></ol>
+<aside>FIFO, статусы и возможность превышения сметы — проектные решения. В задании нет запрета на перерасход. Он отображается отдельно. Цена, количество и объём положительны и ограничены 10¹² для безопасного расчёта стоимости строки.</aside></section>
+<section id="test"><h2>05　Пример для защиты</h2>
+<p>В пустой базе загрузите пример через «Объекты и сметы». Утвердите и выдайте заявку школы. Сопоставьте три раздела.</p>
+<table><tr><th>Раздел</th><th>До выдачи</th><th>После выдачи</th></tr>
+<tr><td>Склад · кирпич</td><td>300 + 900 шт.</td><td>0 + 800 шт.</td></tr><tr><td>Склад · цемент</td><td>125,5 кг</td><td>75,5 кг</td></tr>
+<tr><td>Исполнение смет · кирпич</td><td>Требуется 5000 шт.</td><td>Осталось 4600 шт.</td></tr></table>
+<p>Проверки в <code>Checks/Program.cs</code> выполняются на временной SQLite. Сценарий ручной проверки интерфейса приведён в README.md.</p>
+<p>Границы реализации. Приложение рассчитано на локальную работу с небольшим набором данных. Отчёты группируют записи в памяти. Схема создаётся при первом запуске через EnsureCreated. Обновление существующей схемы миграциями и история изменений справочников не предусмотрены.</p></section></main></html>
