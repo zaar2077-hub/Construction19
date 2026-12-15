@@ -15,8 +15,8 @@ public static class Example
         catalog.Add(brick);
         catalog.Add(cement);
         var a = new Supplier("Сибирь", "Новосибирск, ул. Лесная, 1", "Орлов Пётр Иванович",
-            "+7 000 000-00-01", "Учебный банк", "40702810000000000001", "5400000001");
-        var b = a with { Id = Guid.NewGuid(), Name = "Керамика", Inn = "5400000002", Account = "40702810000000000002" };
+            "+7 913 000-00-01", "Учебный банк", "40702810000000000001", "5400000004");
+        var b = a with { Id = Guid.NewGuid(), Name = "Керамика", Inn = "5400000011", Account = "40702810000000000002" };
         catalog.SupplierCard(a);
         catalog.SupplierCard(b);
         var site = new Site("Школа", "ул. Садовая, 12");
