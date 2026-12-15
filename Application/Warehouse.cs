@@ -1,17 +1,18 @@
 using static Construction.Application.Rules;
 namespace Construction.Application;
 
-public sealed class Warehouse(IStore store, IStockAllocator allocator)
+public sealed class Warehouse(IStore store, IStockAllocator allocator, TimeProvider? clock = null)
 {
     public void Receive(Delivery delivery, IReadOnlyList<Position> rows) => store.Write(db =>
     {
+        DocumentValidator.Date(delivery.Date, clock ?? TimeProvider.System, "Дата поставки");
         db.Get<Supplier>(delivery.SupplierId);
-        Positions<Material>(db, rows);
+        DocumentValidator.Positions<Material>(db, rows);
         Require(!db.All<Delivery>().Any(x => x.Id == delivery.Id), "Документ уже зарегистрирован.");
         db.Save(delivery);
         foreach (var row in rows)
         {
-            Require(row.Price is > 0 and <= 1000000000000m, "Укажите положительную цену не более 10¹².");
+            DocumentValidator.Price(row.Price);
             db.Save(new Lot(delivery.Id, row.ItemId, row.Price, row.Amount));
         }
     });
@@ -20,7 +21,7 @@ public sealed class Warehouse(IStore store, IStockAllocator allocator)
     {
         db.Get<Site>(request.SiteId);
         Require(request.State == Status.Новая, "Создать можно только новую заявку.");
-        Positions<Material>(db, rows);
+        DocumentValidator.Positions<Material>(db, rows);
         Require(!db.All<Request>().Any(x => x.Id == request.Id), "Документ уже зарегистрирован.");
         db.Save(request);
         foreach (var row in rows) db.Save(new RequestLine(request.Id, row.ItemId, row.Amount));

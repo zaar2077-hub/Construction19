@@ -5,11 +5,7 @@ public sealed class PeopleService(IStore store, TimeProvider clock)
 {
     public void Worker(Builder person, IReadOnlyCollection<Guid> skills) => store.Write(db =>
     {
-        Text(person.Name, person.Address);
-        Require(person.Gender is "М" or "Ж", "Выберите пол.");
-        var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
-        Require(person.Years >= 0 && person.Years <= today.Year - 1 &&
-            person.Birth < today && person.Birth <= today.AddYears(-person.Years), "Проверьте стаж и дату рождения.");
+        CardValidator.WorkerDetails(person, DateOnly.FromDateTime(clock.GetLocalNow().DateTime));
         Require(skills.Count > 0, "Укажите специальности.");
         foreach (var id in skills) db.Get<Specialty>(id);
         db.Save(person);
@@ -29,9 +25,10 @@ public sealed class PeopleService(IStore store, TimeProvider clock)
 
     public void Report(WorkReport report, IReadOnlyList<Position> rows) => store.Write(db =>
     {
+        DocumentValidator.Date(report.Date, clock, "Дата выполнения работ");
         db.Get<Site>(report.SiteId);
         db.Get<Brigade>(report.BrigadeId);
-        Positions<WorkType>(db, rows);
+        DocumentValidator.Positions<WorkType>(db, rows);
         Require(!db.All<WorkReport>().Any(x => x.Id == report.Id), "Документ уже зарегистрирован.");
         db.Save(report);
         foreach (var row in rows) db.Save(new WorkLine(report.Id, row.ItemId, row.Amount));

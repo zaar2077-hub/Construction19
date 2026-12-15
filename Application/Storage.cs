@@ -31,17 +31,6 @@ internal static class Rules
     public static void Text(params string[] fields) =>
         Require(fields.All(s => !string.IsNullOrWhiteSpace(s)), "Заполните все поля.");
 
-    public static void Positions<T>(IReadModel db, IReadOnlyList<Position> rows) where T : Entity
-    {
-        Require(rows.Count > 0, "Добавьте хотя бы одну позицию.");
-        Require(rows.DistinctBy(x => x.ItemId).Count() == rows.Count, "Объедините повторяющиеся позиции.");
-        foreach (var row in rows)
-        {
-            db.Get<T>(row.ItemId);
-            Require(row.Amount is > 0 and <= 1000000000000m, "Количество или объём должны быть больше нуля и не превышать 10¹².");
-        }
-    }
-
     public static void Links<T>(IRepository db, IEnumerable<T> old, IEnumerable<T> current,
         Func<T, Guid> key) where T : Entity
     {
